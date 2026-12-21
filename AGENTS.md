@@ -6,8 +6,6 @@ is, is in [README.md](./README.md). Notes for working ON this repo's code are in
 
 ## Install
 
-Not published yet. Once it is:
-
 ```bash
 composer require particle-academy/agent-flo
 ```
@@ -19,8 +17,8 @@ composer require particle-academy/agent-flo
 
 ## Find it on the Fancy MCP server
 
-Not yet listed on the Fancy MCP catalog server (`https://ui.particle.academy/mcp`,
-MCP id `fancy-ui`); it appears there once published. Server-side packages are
+Listed on the Fancy MCP catalog server (`https://ui.particle.academy/mcp`,
+MCP id `fancy-ui`). Server-side packages are
 found with `search-backend-packages` (stack `php`).
 
 ## API essentials
