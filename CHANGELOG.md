@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+
+- Raised the lowest accepted `particle-academy/prism` to 0.156.2 and `particle-academy/prism-harness` to 0.26.11. Older versions could run an approved tool call again without a new approval (GHSA-mwqh-rxh6-qv7h, GHSA-jc3v-v77r-9p38) or send the provider a stored tool call the model never made (GHSA-v3xq-j9j7-672h). **What to do:** update this package together with its dependencies (`composer update particle-academy/agent-flo -W`). If your lock file already has these versions, nothing changes.
+
 ### Changed
 
 - **Docs:** the README and `AGENTS.md` say this package is on the Fancy MCP catalog server, which it is. No code changed; nothing to do.
