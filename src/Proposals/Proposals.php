@@ -105,6 +105,10 @@ final class Proposals
         });
     }
 
+    /**
+     * Turn an open proposal down. Checks the tenant, not the {@see Authorizer}: a
+     * proposer may withdraw their own, so who may reject is for the host to check.
+     */
     public function reject(string $id, FloScope $scope): Proposal
     {
         if ($this->find($id, $scope) === null) {

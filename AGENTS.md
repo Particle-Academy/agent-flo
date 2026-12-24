@@ -34,6 +34,9 @@ found with `search-backend-packages` (stack `php`).
   own adapter.
 - **Proposals by default.** Flo's `flo_*` tools read and propose; a proposal is
   approved by host code through `Proposals` (person scope only), never by a tool.
+  It is decided once: a later or simultaneous decision throws `Refused` with the
+  reason `not_open`. `approve()` asks your `Authorizer` for `approve`; `reject()`
+  checks only the tenant, so check who may reject before you call it.
 - **Config keys** (`config/agent-flo.php`): `vocabulary` (the host's words for
   agent, flow, flows, step, steps, run, runs), `dangerously_disable_approvals`,
   `system_scope_may_change`, `max_steps`, `proposal_ttl_days`.
