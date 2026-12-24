@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Raised the lowest accepted `particle-academy/prism` to 0.156.2 and `particle-academy/prism-harness` to 0.26.11. Older versions could run an approved tool call again without a new approval (GHSA-mwqh-rxh6-qv7h, GHSA-jc3v-v77r-9p38) or send the provider a stored tool call the model never made (GHSA-v3xq-j9j7-672h). **What to do:** update this package together with its dependencies (`composer update particle-academy/agent-flo -W`). If your lock file already has these versions, nothing changes.
 
+### Fixed
+
+- **A proposal is decided once.** `Proposals::reject()` accepted a proposal that was already approved, conflicted or expired and overwrote its status and who decided it, although the flow had been written. It now refuses with `not_open`, as `approve()` already did. Two decisions at the same moment are settled by the database: one wins and the other is refused `not_open`, where before two approvals of a new flow could each create it. **What to do:** if your code calls `reject()`, handle `Refused` with the reason `not_open`, as you do for `approve()`.
+
 ### Changed
 
 - **Docs:** the README and `AGENTS.md` say this package is on the Fancy MCP catalog server, which it is. No code changed; nothing to do.

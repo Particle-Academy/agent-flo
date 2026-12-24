@@ -37,6 +37,8 @@ Laravel Foundation helpers (`now()`, `config()`, `app()`); read through the cont
 - **No tool can approve**, and no tool name contains `approve`. Approval is host code.
 - **A delegation that read run data can only propose** unless `after_run_data` is off.
   The taint is written before the run's content is returned.
+- **A proposal is decided once.** Every decision goes through `Proposals::resolve()`, whose
+  update matches only an open row, and approval claims that row before it writes a flow.
 - **Missing and forbidden are one answer**, `not_found`, from tools and stores.
 - **Everything someone else wrote travels under `untrusted`**, re-sanitised.
 - **Approvals are on by default.** Off is only `agent-flo.dangerously_disable_approvals`,

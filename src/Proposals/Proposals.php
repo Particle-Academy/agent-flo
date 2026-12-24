@@ -22,6 +22,8 @@ use Illuminate\Support\Str;
  * Proposals: stored, shown and approved by code. No tool can approve; host code
  * calls {@see approve()} with a PERSON's scope. Approval re-validates against the
  * current revision and resolves `conflicted`, writing nothing, if anything moved.
+ * A proposal is decided once: whoever claims the open row first wins, and every
+ * later or simultaneous decision is refused `not_open`.
  */
 final class Proposals
 {
@@ -82,20 +84,24 @@ final class Proposals
         }
 
         return $this->db->transaction(function () use ($proposal, $approver): Proposal {
+            // Claimed before anything is written, so of two approvals at the same
+            // moment only one reaches the store. A failure below rolls it back.
+            $this->resolve($proposal->id, Proposal::APPROVED, $approver);
+
             // Re-validated with the one validation chain, at approval time.
             $import = Workflow::import($proposal->schema, registry: $this->authoring->kinds());
             if (! $import->ok) {
-                return $this->resolve($proposal->id, Proposal::CONFLICTED, $approver);
+                return $this->settle($proposal->id, Proposal::CONFLICTED, $approver);
             }
             try {
                 $record = $proposal->target === null
                     ? $this->flows->create($approver, $proposal->schema)
                     : $this->flows->save($approver, $proposal->target, $proposal->schema, (string) $proposal->basedOn);
             } catch (StaleRevision) {
-                return $this->resolve($proposal->id, Proposal::CONFLICTED, $approver);
+                return $this->settle($proposal->id, Proposal::CONFLICTED, $approver);
             }
 
-            return $this->resolve($proposal->id, Proposal::APPROVED, $approver, $record->id);
+            return $this->settle($proposal->id, Proposal::APPROVED, $approver, $record->id);
         });
     }
 
@@ -155,13 +161,26 @@ final class Proposals
         return Workflow::export($import->graph);
     }
 
-    private function resolve(string $id, string $status, FloScope $by, ?string $target = null): Proposal
+    /** Decide an open proposal. The database picks the winner, not an earlier read. */
+    private function resolve(string $id, string $status, FloScope $by): Proposal
     {
-        $update = ['status' => $status, 'resolved_scope' => json_encode($by->toArray()), 'resolved_at' => Carbon::now(), 'updated_at' => Carbon::now()];
-        if ($target !== null) {
-            $update['target'] = $target;
+        $claimed = $this->db->table(self::TABLE)->where('id', $id)->where('status', Proposal::OPEN)->update([
+            'status' => $status, 'resolved_scope' => json_encode($by->toArray()),
+            'resolved_at' => Carbon::now(), 'updated_at' => Carbon::now(),
+        ]);
+        if ($claimed !== 1) {
+            throw new Refused('not_open');
         }
-        $this->db->table(self::TABLE)->where('id', $id)->update($update);
+
+        return $this->find($id, $by);
+    }
+
+    /** Record how an approval this transaction already claimed turned out. */
+    private function settle(string $id, string $status, FloScope $by, ?string $target = null): Proposal
+    {
+        $this->db->table(self::TABLE)->where('id', $id)->update(
+            ['status' => $status, 'updated_at' => Carbon::now()] + ($target === null ? [] : ['target' => $target]),
+        );
 
         return $this->find($id, $by);
     }
